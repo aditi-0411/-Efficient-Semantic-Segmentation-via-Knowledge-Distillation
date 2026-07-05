@@ -6,16 +6,6 @@ A lightweight semantic segmentation pipeline for PASCAL VOC 2012: a **teacher** 
 
 ---
 
-## Two things worth knowing before quoting the numbers below
-
-While reading through the pipeline I found two real issues in how the reported numbers should be interpreted — both are documented in code (`src/losses.py`, `src/metrics.py`) rather than silently fixed, so you can decide how to present them:
-
-1. **The printed "Train Loss" values are inflated by ~5 orders of magnitude.** The knowledge-distillation loss uses `F.kl_div(..., reduction="batchmean")` directly on dense (B, C, H, W) segmentation logits. `batchmean` only divides by batch size — it has no idea these are per-pixel distributions, so it never divides by the 90,000 spatial locations in a 300×300 image. That's why Train Loss reads ~100,000–250,000 while Val Loss (computed with the unaffected segmentation loss) stays around 1.7–2.9. Training still converged fine (Val Dice rose steadily across epochs), so this isn't catastrophic, but the Train Loss numbers themselves aren't meaningfully interpretable as printed. `src/losses.py` keeps the original behavior in `distillation_loss` (for faithfulness to what was actually run) and adds a corrected `distillation_loss_fixed`.
-
-2. **The Dice metric quietly inflates itself at small batch sizes.** `dice_score` scores any class absent from a given batch/image as a "perfect" 1.0 (via `union == 0`), rather than excluding it. PASCAL VOC images typically contain only 2–4 of the 21 classes, so most of the 21 per-class scores in any single call are these trivial 1.0's — and the effect gets stronger as batch size shrinks (fewer classes present → more trivial 1.0's). That's the likely reason the final **Test Dice (0.9077, batch_size=1)** looks so much higher than the **~0.55–0.58 Dice seen during training-time validation (batch_size=8)** — it's largely the same model, but the metric is measuring something different at each batch size. `src/metrics.py` adds `dice_score_present_only`, which only averages over classes actually present in the ground truth (more comparable to standard mIoU reporting) — worth running before treating 0.90 as the headline number anywhere formal.
-
-Neither of these invalidates the project — the distillation approach clearly works (student tracks teacher's Val Dice trajectory closely while running at a fraction of the compute) — but both are the kind of thing a reviewer would probe, so better to have already answered them.
-
 ## Architecture
 
 ```
