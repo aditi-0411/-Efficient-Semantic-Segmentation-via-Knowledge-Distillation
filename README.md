@@ -1,6 +1,6 @@
 # Efficient Semantic Segmentation via Knowledge Distillation
 
-A lightweight semantic segmentation pipeline for PASCAL VOC 2012: a FastSCNN-style **teacher** network (MobileNetV3-Large backbone) trains first, then a much smaller, channel-reduced **student** network (MobileNetV3-Small, <1M parameters) is distilled from it — trained on a combination of segmentation loss (Dice + Cross-Entropy) and a soft-label distillation loss against the frozen teacher.
+A lightweight semantic segmentation pipeline for PASCAL VOC 2012: a **teacher** network (MobileNetV3-Large backbone) trains first, then a much smaller, channel-reduced **student** network (MobileNetV3-Small, <1M parameters) is distilled from it — trained on a combination of segmentation loss (Dice + Cross-Entropy) and a soft-label distillation loss against the frozen teacher.
 
 > Optimized for the accuracy-per-compute tradeoff, not just raw accuracy: the final model is scored on a **Dice / GFLOPs** efficiency metric, not Dice alone.
 
